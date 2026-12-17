@@ -1,24 +1,39 @@
 import subprocess
 import json
 import os
+
 print("CLIENT PID:", os.getpid())
 
 process = subprocess.Popen(
-    ["python3", "server.py"],
+    ["python3", "-u", "server.py"],
     stdin=subprocess.PIPE,
     stdout=subprocess.PIPE,
     text=True
 )
-print("CHILD SERVER PID:", process.pid)
 
-request = {
-    "account_id": "CASH001"
-}
+print("SERVER PID:", process.pid)
 
-message = json.dumps(request) + "\n"
+requests = [
+    {"account_id": "CASH001"},
+    {"account_id": "BANK001"},
+    {"account_id": "UNKNOWN"}
+]
 
-response, errors = process.communicate(
-    input=message
-)
+for request in requests:
 
-print("Server response:", response)
+    message = json.dumps(request)
+
+    print("\nSending:", message)
+
+    process.stdin.write(message + "\n")
+    process.stdin.flush()
+
+    response = process.stdout.readline()
+
+    print("Received:", response.strip())
+
+process.stdin.close()
+
+process.wait()
+
+print("\nServer exited:", process.returncode)
